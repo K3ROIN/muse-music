@@ -133,7 +133,6 @@ var _existing_owner_slot: String = ""
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_ensure_audio_buses_exist()
 	_setup_tabs_list()
 	_setup_control_rows_data()
 	_connect_all_signals()
@@ -149,7 +148,7 @@ var _is_closing: bool = false
 func open_settings() -> void:
 	_is_closing = false
 	_cancel_waiting_input()
-	_route_all_music_players_in_tree()
+	#_route_all_music_players_in_tree()
 	show()
 	_switch_tab(0)
 	_set_status_text("")
@@ -423,9 +422,6 @@ func apply_theme_preset(preset_idx: int, mark_unsaved: bool = true) -> void:
 		_mark_unsaved_changes()
 
 
-# ==============================================================================
-# 3. ระบบตาราง Controls (ซิงก์ InputMap + บันทึกไฟล์ทันทีที่ตั้งปุ่มเสร็จ)
-# ==============================================================================
 func _setup_control_rows_data() -> void:
 	_bindings.clear()
 	_register_control_row(row_1_action, control_row_1, int(KEY_F), int(KEY_LEFT), "L Stick ←")
@@ -778,24 +774,15 @@ func _on_save_button_pressed() -> void:
 	_set_status_text("Settings saved.")
 
 
-func _ensure_audio_buses_exist() -> void:
-	if AudioServer.get_bus_index("Music") == -1:
-		var m_idx: int = AudioServer.bus_count
-		AudioServer.add_bus(m_idx)
-		AudioServer.set_bus_name(m_idx, "Music")
-		AudioServer.set_bus_send(m_idx, "Master")
-
-	if AudioServer.get_bus_index("SFX") == -1:
-		var s_idx: int = AudioServer.bus_count
-		AudioServer.add_bus(s_idx)
-		AudioServer.set_bus_name(s_idx, "SFX")
-		AudioServer.set_bus_send(s_idx, "Master")
-
-
 func _on_master_volume_changed(val: float) -> void:
 	if master_val_label != null:
 		master_val_label.text = "%d %%" % int(round(val))
 	_set_bus_volume_percent("Master", val)
+	
+	var bus_idx: int = AudioServer.get_bus_index("Master")
+	var current_db: float = AudioServer.get_bus_volume_db(bus_idx) if bus_idx != -1 else 0.0
+	print("[Audio] Master: %d%% (%.2f dB)" % [int(round(val)), current_db]) 
+	
 	if not _is_loading:
 		_mark_unsaved_changes()
 
@@ -803,8 +790,12 @@ func _on_master_volume_changed(val: float) -> void:
 func _on_music_volume_changed(val: float) -> void:
 	if music_val_label != null:
 		music_val_label.text = "%d %%" % int(round(val))
-	_route_all_music_players_in_tree()
 	_set_bus_volume_percent("Music", val)
+	
+	var bus_idx: int = AudioServer.get_bus_index("Music")
+	var current_db: float = AudioServer.get_bus_volume_db(bus_idx) if bus_idx != -1 else 0.0
+	print("[Audio] Music: %d%% (%.2f dB)" % [int(round(val)), current_db])
+	
 	if not _is_loading:
 		_mark_unsaved_changes()
 
@@ -813,6 +804,11 @@ func _on_sfx_volume_changed(val: float) -> void:
 	if sfx_val_label != null:
 		sfx_val_label.text = "%d %%" % int(round(val))
 	_set_bus_volume_percent("SFX", val)
+	
+	var bus_idx: int = AudioServer.get_bus_index("SFX")
+	var current_db: float = AudioServer.get_bus_volume_db(bus_idx) if bus_idx != -1 else 0.0
+	print("[Audio] SFX: %d%% (%.2f dB)" % [int(round(val)), current_db])
+	
 	if not _is_loading:
 		_mark_unsaved_changes()
 
@@ -845,19 +841,6 @@ func _on_vsync_toggled(enabled: bool) -> void:
 	)
 	if not _is_loading:
 		_mark_unsaved_changes()
-
-
-func _route_all_music_players_in_tree() -> void:
-	var tree_root: Node = get_tree().root if get_tree() != null else null
-	if tree_root == null or AudioServer.get_bus_index("Music") == -1:
-		return
-	if typeof(GameManager) != TYPE_NIL and GameManager.has_method("bind_ui_and_audio_buses_recursive"):
-		GameManager.bind_ui_and_audio_buses_recursive(tree_root)
-		return
-	for node in tree_root.find_children("*", "AudioStreamPlayer", true, false):
-		var p: AudioStreamPlayer = node as AudioStreamPlayer
-		if p != null and not p.name.begins_with("UISFXPlayer") and p.bus == &"Master":
-			p.bus = &"Music"
 
 
 func _set_bus_volume_percent(bus_name: String, pct: float) -> void:

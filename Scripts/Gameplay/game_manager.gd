@@ -31,14 +31,12 @@ const SFX_PATHS: Dictionary = {
 @export var fever_gain_per_perfect: float = 5.0
 @export var fever_duration_seconds: float = 6.0
 
-# ข้อมูลเพลงที่เลือกจากหน้า Song Selection
 var saved_map_index: int = 0
 var selected_song_index: int = 0
 var selected_song_title: String = "Demo Track"
 var selected_song_audio_path: String = "res://Audios/1-18. Talk.ogg"
 var selected_song_midi_path: String = "res://Audios/song1.mid"
 
-# ตัวแปรสำรองเพื่อรองรับโค้ดทั้งสองรูปแบบ
 var current_song_name: String = "Demo Track"
 var current_artist_name: String = "N/A"
 var current_midi_path: String = "res://Audios/song1.mid"
@@ -75,14 +73,11 @@ var _menu_bgm_player: AudioStreamPlayer = null
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	current_stamina = max_stamina
-	_ensure_audio_buses()
 	_load_saved_keybinds_and_audio_on_startup()
 	_init_ui_sfx_players()
 	_init_menu_bgm_player()
 
 	get_tree().node_added.connect(_on_tree_node_added)
-	if get_tree().root != null:
-		bind_ui_and_audio_buses_recursive(get_tree().root)
 
 	_check_scene_for_menu_bgm(get_tree().current_scene)
 
@@ -96,14 +91,12 @@ func _process(delta: float) -> void:
 		fever_changed.emit(current_fever, max_fever, is_fever_active)
 
 
-# อัปเดตความคืบหน้าของเวลาเพลงตามไฟล์ MIDI (.mid)
 func update_song_progress(current_sec: float, total_sec: float) -> void:
 	song_current_time = maxf(0.0, current_sec)
 	song_total_duration = maxf(0.0, total_sec)
 	song_progress_changed.emit(song_current_time, song_total_duration)
 
 
-# ระบบเพลง BGM เล่นต่อเนื่องข้ามฉาก (Main Menu <-> Song Selection)
 func _init_menu_bgm_player() -> void:
 	_menu_bgm_player = AudioStreamPlayer.new()
 	_menu_bgm_player.name = "MenuBGMPlayer"
@@ -156,7 +149,6 @@ func _check_scene_for_menu_bgm(scene_root: Node) -> void:
 		play_menu_bgm()
 
 
-# โหลดปุ่มควบคุมและระดับเสียงตอนเริ่มเกม
 func _load_saved_keybinds_and_audio_on_startup() -> void:
 	var cfg := ConfigFile.new()
 	var err: Error = cfg.load(CONFIG_PATH)
@@ -213,20 +205,6 @@ func _register_action_events(action_name: String, keys: Array[int]) -> void:
 			var ev_phys := InputEventKey.new()
 			ev_phys.physical_keycode = k as Key
 			InputMap.action_add_event(action_name, ev_phys)
-
-
-func _ensure_audio_buses() -> void:
-	if AudioServer.get_bus_index("Music") == -1:
-		var m_idx: int = AudioServer.bus_count
-		AudioServer.add_bus(m_idx)
-		AudioServer.set_bus_name(m_idx, "Music")
-		AudioServer.set_bus_send(m_idx, "Master")
-
-	if AudioServer.get_bus_index("SFX") == -1:
-		var idx: int = AudioServer.bus_count
-		AudioServer.add_bus(idx)
-		AudioServer.set_bus_name(idx, "SFX")
-		AudioServer.set_bus_send(idx, "Master")
 
 
 func _init_ui_sfx_players() -> void:
@@ -286,45 +264,10 @@ func _on_tree_node_added(node: Node) -> void:
 
 	if node is BaseButton:
 		bind_button_sound(node as BaseButton)
-	elif node is AudioStreamPlayer or node is AudioStreamPlayer3D or node is AudioStreamPlayer2D:
-		_auto_assign_audio_bus(node)
-
-
-func bind_ui_and_audio_buses_recursive(root: Node) -> void:
-	if root == null:
-		return
-	if root is BaseButton:
-		bind_button_sound(root as BaseButton)
-	elif root is AudioStreamPlayer or root is AudioStreamPlayer3D or node_is_audio_2d(root):
-		_auto_assign_audio_bus(root)
-
-	for child in root.get_children():
-		bind_ui_and_audio_buses_recursive(child)
 
 
 func node_is_audio_2d(node: Node) -> bool:
 	return node is AudioStreamPlayer2D
-
-
-func _auto_assign_audio_bus(audio_node: Node) -> void:
-	if audio_node == _menu_bgm_player:
-		if AudioServer.get_bus_index("Music") != -1:
-			audio_node.set("bus", &"Music")
-		return
-
-	if audio_node.get_parent() == self or audio_node.name.begins_with("UISFXPlayer"):
-		if AudioServer.get_bus_index("SFX") != -1:
-			audio_node.set("bus", &"SFX")
-		return
-
-	var current_bus: StringName = audio_node.get("bus")
-	if current_bus == &"Master" and AudioServer.get_bus_index("Music") != -1:
-		var stream: AudioStream = audio_node.get("stream")
-		var path: String = stream.resource_path.to_lower() if stream != null else ""
-		if "sfx" in path or "click" in path or "hover" in path:
-			audio_node.set("bus", &"SFX")
-		else:
-			audio_node.set("bus", &"Music")
 
 
 func bind_button_sound(btn: BaseButton) -> void:
