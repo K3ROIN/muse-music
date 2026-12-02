@@ -148,7 +148,6 @@ var _is_closing: bool = false
 func open_settings() -> void:
 	_is_closing = false
 	_cancel_waiting_input()
-	#_route_all_music_players_in_tree()
 	show()
 	_switch_tab(0)
 	_set_status_text("")

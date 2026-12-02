@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" uid="uid://clo5p6qv54b2b" path="res://icon.svg" id="1_go701"]
 [ext_resource type="Script" uid="uid://5vn4le2hdf5w" path="res://Scripts/Entities/road.gd" id="2_5a7ea"]
 [ext_resource type="PackedScene" uid="uid://beouv3r8quua4" path="res://Scenes/result_screen.tscn" id="2_5v1tr"]
+[ext_resource type="Script" uid="uid://ds7jblubvktj2" path="res://Scripts/Gameplay/audio_spectrum_sky.gd" id="5_ikia7"]
 [ext_resource type="Script" uid="uid://sn5c1px4m87k" path="res://Scripts/Gameplay/enemy_spawner.gd" id="6_5ukr8"]
 [ext_resource type="PackedScene" uid="uid://bw7gefp2auc6q" path="res://Scenes/pause_menu.tscn" id="8_k7acu"]
 [ext_resource type="AudioStream" uid="uid://c8l5sshdxhgor" path="res://Audios/Tracks/Never gonna give you up - Rick Astley.mp3" id="9_0fj1v"]
@@ -16,6 +17,9 @@ shader = ExtResource("1_8j60k")
 shader_parameter/top_color = Color(0.45, 0.9, 0.75, 1)
 shader_parameter/bottom_color = Color(0.75, 0.98, 0.85, 1)
 shader_parameter/pattern_scale = 15.0
+shader_parameter/glow_tint = Color(0.8784314, 0.75686276, 0.9607843, 1)
+shader_parameter/beat_pulse = 0.0
+shader_parameter/pulse_strength = 0.22
 
 [sub_resource type="Sky" id="Sky_5a7ea"]
 sky_material = SubResource("ShaderMaterial_8j60k")
@@ -80,6 +84,9 @@ process_mode = 2
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=289200435]
 environment = SubResource("Environment_fj7yv")
+script = ExtResource("5_ikia7")
+sky_energy_pulse = 1.05
+glow_intensity_pulse = 1.1
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1981679460]
 transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 1.4200363, -0.6030406)
